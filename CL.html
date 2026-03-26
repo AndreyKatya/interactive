@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Чек-лист СЭЗ: Обращение с отходами</title>
+    <script src="https://unpkg.com/docx@7.1.0/build/index.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-premium: #FDFBF7;
+            --accent-green: #007760;
+            --text-main: #333333;
+            --text-muted: #4A4A4A;
+            --white: #FFFFFF;
+            --success-bg: rgba(240, 255, 249, 0.4);
+            --danger-bg: rgba(255, 245, 245, 0.4);
+            --transition: all 0.3s ease;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg-premium);
+            color: var(--text-main);
+            font-family: 'Segoe UI', Inter, sans-serif;
+            line-height: 1.6;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            font-size: 28px;
+            color: var(--text-muted);
+            text-align: center;
+            margin-bottom: 40px;
+            font-weight: 600;
+        }
+
+        /* Список документов */
+        .doc-list { margin-bottom: 40px; }
+
+        .doc-item {
+            background: var(--white);
+            border: 1px solid var(--accent-green);
+            border-radius: 8px;
+            padding: 12px 20px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: var(--transition);
+        }
+
+        .doc-text {
+            flex: 1;
+            padding-right: 20px;
+            font-size: 15px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 20px;
+            flex-shrink: 0;
+        }
+
+        /* Кастомные чекбоксы */
+        .check-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            user-select: none;
+        }
+
+        .checkbox {
+            width: 18px;
+            height: 18px;
+            border: 1px solid var(--accent-green);
+            border-radius: 4px;
+            position: relative;
+            transition: var(--transition);
+            background: var(--white);
+        }
+
+        .check-group input { display: none; }
+
+        .check-group input:checked + .checkbox {
+            background-color: var(--accent-green);
+        }
+
+        .check-group input:checked + .checkbox::after {
+            content: '✓';
+            color: white;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 12px;
+        }
+
+        /* Состояния строк */
+        .doc-item.status-have { background-color: var(--success-bg); }
+        .doc-item.status-lack { background-color: var(--danger-bg); }
+
+        /* Блоки результатов */
+        .results-section {
+            display: none;
+            margin-top: 40px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .result-block {
+            background: var(--white);
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-left: 4px solid var(--accent-green);
+        }
+
+        .result-block h3 { margin-bottom: 15px; color: var(--accent-green); }
+        .result-block ul { padding-left: 20px; font-size: 14px; }
+        .result-block li { margin-bottom: 8px; }
+
+        /* Кнопки */
+        .actions {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 12px 24px;
+            border: 1px solid var(--accent-green);
+            background: transparent;
+            color: var(--accent-green);
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 600;
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .btn::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            margin-right: 12px;
+        }
+
+        .btn:hover {
+            background-color: rgba(0, 119, 96, 0.1);
+        }
+
+        /* Уведомление */
+        #toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--accent-green);
+            color: white;
+            padding: 12px 30px;
+            border-radius: 50px;
+            display: none;
+            z-index: 2000;
+        }
+
+        /* Адаптивность */
+        @media (max-width: 768px) {
+            h1 { font-size: 22px; }
+            .doc-item { flex-direction: column; align-items: flex-start; }
+            .controls { margin-top: 15px; width: 100%; justify-content: flex-start; }
+            .btn { font-size: 14px; padding: 10px 18px; }
+        }
+
+        @media (max-width: 480px) {
+            .controls { flex-direction: column; gap: 10px; }
+            .checkbox { width: 22px; height: 22px; } /* Укрупнение для пальцев */
+            .actions { flex-direction: column; }
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Примерный перечень документов для санитарно-эпидемиологической экспертизы (отходы I–IV класса)</h1>
+
+    <div class="doc-list" id="docList">
+        </div>
+
+    <div class="results-section" id="resultsSection">
+        <div class="result-block">
+            <h3>Имеющиеся документы</h3>
+            <ul id="haveList"></ul>
+        </div>
+        <div class="result-block">
+            <h3>Документы к подготовке</h3>
+            <ul id="lackList"></ul>
+        </div>
+    </div>
+
+    <div class="actions">
+        <button class="btn" onclick="exportToWord()">Скачать перечень в Word</button>
+        <button class="btn" onclick="resetAll()">Сбросить все отметки</button>
+    </div>
+</div>
+
+<div id="toast">Файл успешно скачан</div>
+
+<script>
+    const documents = [
+        "Заявление",
+        "Свидетельство о постановке на учёт ИНН/ОГРН (ЕГРЮЛ/ЕГРИП)",
+        "Выписка из ЕГРН на недвижимое имущество",
+        "Документ на право владения зданиями/помещениями",
+        "Пояснительная записка: общие сведения об ИП/ЮЛ",
+        "Описание хозяйственной деятельности (сбор, обработка и т.д.)",
+        "Документы на право собственности/аренды оборудования",
+        "Сведения о внесении в ГРОРО (для объектов размещения)",
+        "Сведения об отходах (наименование, ФККО, класс опасности)",
+        "Оценка воздействия на окружающую среду",
+        "Копия СЭЗ на проект СЗЗ (при наличии)",
+        "Сведения о перемещении и транспортировке отходов",
+        "Материалы производственного контроля в области отходов",
+        "Договоры на передачу отходов (использование/обезвреживание)",
+        "Договоры на мойку/дезинфекцию/дератизацию (для ТКО)",
+        "Техпаспорта и сертификаты на оборудование",
+        "Документы на специализированную технику",
+        "Паспорта отходов",
+        "Список сотрудников с обучением по опасным отходам",
+        "Реестр договоров обслуживаемых объектов",
+        "Договор с полигоном (утилизация/захоронение)",
+        "Программа производственного контроля"
+    ];
+
+    const docListContainer = document.getElementById('docList');
+
+    function init() {
+        documents.forEach((text, index) => {
+            const item = document.createElement('div');
+            item.className = 'doc-item';
+            item.innerHTML = `
+                <div class="doc-text">${index + 1}. ${text}</div>
+                <div class="controls">
+                    <label class="check-group">
+                        <input type="radio" name="doc_${index}" value="have" onclick="updateState(${index}, 'have')">
+                        <div class="checkbox"></div>
+                        <span>Есть</span>
+                    </label>
+                    <label class="check-group">
+                        <input type="radio" name="doc_${index}" value="lack" onclick="updateState(${index}, 'lack')">
+                        <div class="checkbox"></div>
+                        <span>Отсутствует</span>
+                    </label>
+                </div>
+            `;
+            docListContainer.appendChild(item);
+        });
+    }
+
+    function updateState(index, status) {
+        const rows = document.querySelectorAll('.doc-item');
+        rows[index].classList.remove('status-have', 'status-lack');
+        rows[index].classList.add(status === 'have' ? 'status-have' : 'status-lack');
+        renderResults();
+    }
+
+    function renderResults() {
+        const haveUl = document.getElementById('haveList');
+        const lackUl = document.getElementById('lackList');
+        const section = document.getElementById('resultsSection');
+        
+        const selected = document.querySelectorAll('input[type="radio"]:checked');
+        
+        if(selected.length > 0) section.style.display = 'block';
+
+        haveUl.innerHTML = '';
+        lackUl.innerHTML = '';
+
+        selected.forEach(input => {
+            const index = input.name.split('_')[1];
+            const text = documents[index];
+            const li = document.createElement('li');
+            li.textContent = text;
+            
+            if(input.value === 'have') haveUl.appendChild(li);
+            else lackUl.appendChild(li);
+        });
+    }
+
+    function resetAll() {
+        document.querySelectorAll('input[type="radio"]').forEach(i => i.checked = false);
+        document.querySelectorAll('.doc-item').forEach(r => r.classList.remove('status-have', 'status-lack'));
+        document.getElementById('resultsSection').style.display = 'none';
+    }
+
+    async function exportToWord() {
+        const { Document, Packer, Paragraph, TextRun, HeadingLevel } = docx;
+
+        const haveDocs = Array.from(document.querySelectorAll('#haveList li')).map(li => li.textContent);
+        const lackDocs = Array.from(document.querySelectorAll('#lackList li')).map(li => li.textContent);
+
+        const doc = new Document({
+            sections: [{
+                children: [
+                    new Paragraph({ text: "Результаты формирования перечня документов", heading: HeadingLevel.HEADING_1 }),
+                    new Paragraph({ text: "" }),
+                    new Paragraph({ text: "ИМЕЮЩИЕСЯ ДОКУМЕНТЫ", heading: HeadingLevel.HEADING_2 }),
+                    ...haveDocs.map(t => new Paragraph({ text: t, bullet: { level: 0 } })),
+                    new Paragraph({ text: "" }),
+                    new Paragraph({ text: "ДОКУМЕНТЫ К ПОДГОТОВКЕ", heading: HeadingLevel.HEADING_2 }),
+                    ...lackDocs.map(t => new Paragraph({ text: t, bullet: { level: 0 } })),
+                ],
+            }],
+        });
+
+        Packer.toBlob(doc).then(blob => {
+            saveAs(blob, "Perechen_Dokumentov_SEZ.docx");
+            showToast();
+        });
+    }
+
+    function showToast() {
+        const t = document.getElementById('toast');
+        t.style.display = 'block';
+        setTimeout(() => t.style.display = 'none', 2000);
+    }
+
+    init();
+</script>
+
+</body>
+</html>
