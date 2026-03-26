@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тренажёр: Обращение с отходами</title>
+    <style>
+        /* Базовые настройки и типографика */
+        :root {
+            --bg-premium: #FDFBF7;
+            --accent-green: #007760;
+            --text-main: #333333;
+            --text-muted: #4A4A4A;
+            --white: #FFFFFF;
+            --error-red: #D32F2F;
+            --overlay-green: rgba(0, 119, 96, 0.1);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-premium);
+            color: var(--text-main);
+            font-family: "Segoe UI", Inter, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background: var(--white);
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+        }
+
+        /* Заголовки */
+        .header-section {
+            margin-bottom: 30px;
+            text-align: left;
+        }
+
+        h1 {
+            font-size: 28px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .task-description {
+            font-size: 18px;
+            color: var(--text-muted);
+            opacity: 0.9;
+        }
+
+        /* Список вариантов ответа */
+        .options-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .option {
+            border: 1px solid var(--accent-green);
+            border-radius: 8px;
+            padding: 18px 20px;
+            cursor: pointer;
+            position: relative;
+            display: flex;
+            align-items: center;
+            transition: var(--transition);
+            background: transparent;
+        }
+
+        /* Точка-индикатор выбора */
+        .option::before {
+            content: '';
+            width: 12px;
+            height: 12px;
+            border: 1px solid var(--accent-green);
+            border-radius: 50%;
+            margin-right: 15px;
+            flex-shrink: 0;
+            transition: var(--transition);
+        }
+
+        .option:hover {
+            background-color: var(--overlay-green);
+        }
+
+        /* Состояние выбора */
+        .option.selected {
+            background-color: var(--overlay-green);
+            border-width: 2px;
+            padding: 17px 19px; /* Компенсация толщины рамки */
+        }
+
+        .option.selected::before {
+            background-color: var(--accent-green);
+        }
+
+        /* Состояния после проверки */
+        .option.correct-reveal {
+            background-color: #E8F5E9;
+            border-color: var(--accent-green);
+        }
+
+        .option.wrong-reveal {
+            background-color: #FFEBEE;
+            border-color: var(--error-red);
+        }
+
+        /* Кнопка проверки */
+        .check-button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 300px;
+            margin: 0 auto;
+            padding: 14px 24px;
+            background: transparent;
+            border: 1px solid var(--accent-green);
+            color: var(--accent-green);
+            font-family: inherit;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: var(--transition);
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .check-button.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .check-button .dot {
+            width: 12px;
+            height: 12px;
+            background-color: var(--accent-green);
+            border-radius: 50%;
+            margin-right: 12px;
+        }
+
+        .check-button:hover {
+            background-color: var(--overlay-green);
+        }
+
+        /* Сообщение о результате */
+        #result-message {
+            margin-top: 20px;
+            text-align: center;
+            font-weight: 600;
+            min-height: 24px;
+            transition: var(--transition);
+        }
+
+        /* Адаптивность */
+        @media (max-width: 768px) {
+            .options-container {
+                grid-template-columns: 1fr;
+            }
+            .container {
+                padding: 30px 20px;
+            }
+            h1 {
+                font-size: 24px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .option {
+                padding: 22px 20px; /* Увеличение области касания */
+            }
+            .check-button {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-section">
+        <h1>При осуществлении каких видов деятельности по обращению с отходами потребуется СЭЗ?</h1>
+        <p class="task-description">Выберите все верные варианты деятельности:</p>
+    </div>
+
+    <div class="options-container" id="options-grid">
+        </div>
+
+    <button id="check-btn" class="check-button">
+        <span class="dot"></span>
+        Проверить ответ
+    </button>
+
+    <div id="result-message"></div>
+</div>
+
+<script>
+    // Данные тренажёра
+    const quizData = [
+        { id: 1, text: "Сбор отходов", isCorrect: true },
+        { id: 2, text: "Обработка отходов", isCorrect: true },
+        { id: 3, text: "Утилизация отходов", isCorrect: true },
+        { id: 4, text: "Обезвреживание отходов", isCorrect: true },
+        { id: 5, text: "Размещение отходов", isCorrect: true },
+        { id: 6, text: "Транспортирование", isCorrect: false }
+    ];
+
+    const optionsGrid = document.getElementById('options-grid');
+    const checkBtn = document.getElementById('check-btn');
+    const resultMsg = document.getElementById('result-message');
+    
+    let selectedIds = new Set();
+    let isEvaluated = false;
+
+    // Инициализация вариантов
+    function initQuiz() {
+        quizData.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'option';
+            div.innerText = item.text;
+            div.dataset.id = item.id;
+            
+            div.addEventListener('click', () => toggleOption(item.id, div));
+            optionsGrid.appendChild(div);
+        });
+    }
+
+    // Логика выбора
+    function toggleOption(id, element) {
+        if (isEvaluated) return; // Блокировка после проверки
+
+        if (selectedIds.has(id)) {
+            selectedIds.delete(id);
+            element.classList.remove('selected');
+        } else {
+            selectedIds.add(id);
+            element.classList.add('selected');
+        }
+
+        // Активация кнопки
+        if (selectedIds.size > 0) {
+            checkBtn.classList.add('active');
+        } else {
+            checkBtn.classList.remove('active');
+        }
+    }
+
+    // Проверка результатов
+    checkBtn.addEventListener('click', () => {
+        if (isEvaluated) return;
+        
+        isEvaluated = true;
+        let correctCount = 0;
+        let totalCorrectItems = quizData.filter(i => i.isCorrect).length;
+        let hasError = false;
+
+        const optionElements = document.querySelectorAll('.option');
+        
+        optionElements.forEach(el => {
+            const id = parseInt(el.dataset.id);
+            const dataItem = quizData.find(d => d.id === id);
+            const isSelected = selectedIds.has(id);
+
+            // Логика подсветки
+            if (dataItem.isCorrect) {
+                el.classList.add('correct-reveal');
+                if (isSelected) correctCount++;
+                else hasError = true; // Не выбрал правильный
+            } else {
+                if (isSelected) {
+                    el.classList.add('wrong-reveal');
+                    hasError = true; // Выбрал неправильный
+                }
+            }
+        });
+
+        // Формирование сообщения
+        if (!hasError && correctCount === totalCorrectItems) {
+            resultMsg.style.color = 'var(--accent-green)';
+            resultMsg.innerText = "Правильно! Все указанные виды деятельности требуют СЭЗ.";
+        } else {
+            resultMsg.style.color = 'var(--error-red)';
+            resultMsg.innerText = "Не совсем. Правильными являются все варианты, кроме транспортирования.";
+        }
+
+        checkBtn.classList.remove('active');
+        checkBtn.style.display = 'none';
+    });
+
+    initQuiz();
+</script>
+
+</body>
+</html>
